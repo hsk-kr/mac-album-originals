@@ -1,0 +1,20 @@
+[project]
+name = "photo-offload"
+version = "0.1.0"
+description = "Copy original-quality photos from an iCloud Photos album into a folder."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "pyobjc-framework-Cocoa>=11",
+  "pyobjc-framework-Photos>=11",
+]
+
+[project.scripts]
+photo-offload = "photo_offload.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
