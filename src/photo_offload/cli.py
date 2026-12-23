@@ -15,6 +15,7 @@ from photo_offload.commands import (
     show_doctor,
     show_status,
 )
+from photo_offload.cloud_move import APP_DIR, MoveOptions, move_album
 from photo_offload.errors import PhotoOffloadError
 from photo_offload.library import default_library_path
 
@@ -72,6 +73,19 @@ def main(argv: list[str] | None = None) -> int:
     _add_album_args(status)
     status.add_argument("--dest", help="Exact folder to check")
 
+    move = sub.add_parser(
+        "move",
+        help="Through iCloud.com: copy an album's originals to an iCloud Drive folder, then delete them from Photos",
+    )
+    move.add_argument("--apple-id", required=True, help="Apple ID with a saved session")
+    move.add_argument("--album", required=True, help="Album name in iCloud Photos")
+    move.add_argument("--folder", required=True, help="Folder at the top of iCloud Drive")
+    move.add_argument("--log", type=Path, help="Progress file (default: <folder>-move.json in app support)")
+    move.add_argument("--limit", type=int, help="Move at most this many photos")
+    move.add_argument("--dry-run", action="store_true", help="Count what would move")
+    move.add_argument("--keep", action="store_true", help="Upload but do not delete from Photos")
+    move.add_argument("--retries", type=int, default=5, help="Attempts per file (default 5)")
+
     args = parser.parse_args(argv)
     library = args.library or default_library_path()
     try:
@@ -81,6 +95,8 @@ def main(argv: list[str] | None = None) -> int:
             return show_albums(library)
         if args.command == "config":
             return save_config(Path(args.dest))
+        if args.command == "move":
+            return move_album(_move_options(args))
         options = RunOptions(
             album=args.album,
             album_id=args.id,
@@ -100,6 +116,21 @@ def main(argv: list[str] | None = None) -> int:
     except PhotoOffloadError as exc:
         print(exc, file=sys.stderr)
         return 2
+
+
+def _move_options(args: argparse.Namespace) -> MoveOptions:
+    slug = args.folder.lower().replace(" ", "-")
+    return MoveOptions(
+        apple_id=args.apple_id,
+        album=args.album,
+        folder=args.folder,
+        log=args.log or APP_DIR / f"{slug}-move.json",
+        work_dir=APP_DIR / "move-work",
+        limit=args.limit,
+        dry_run=args.dry_run,
+        keep=args.keep,
+        retries=args.retries,
+    )
 
 
 def _add_album_args(parser: argparse.ArgumentParser) -> None:
